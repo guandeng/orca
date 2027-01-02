@@ -47,8 +47,9 @@ it('keeps a posted answer above the next pending answer even across members', ()
     answersPerson: true,
     turns: [{ ...turn('one'), placed: true, mailbox: true, endedAt: 40 }]
   }
-  for (const botId of ['scout', 'other']) {
-    next.turns = [
+  const pending = (botId: string): BotGroupMessage => ({
+    ...next,
+    turns: [
       {
         ...turn('two'),
         botId,
@@ -57,8 +58,25 @@ it('keeps a posted answer above the next pending answer even across members', ()
         reply: undefined
       }
     ]
-    expect(shown([first, next, answer], [])).toEqual(['first', 'next', 'one', 'two'])
+  })
+  for (const botId of ['scout', 'other']) {
+    expect(shown([first, pending(botId), answer], [])).toEqual(['first', 'next', 'one', 'two'])
   }
+  // Scout has now answered the second question, but the other member is still working.
+  const sibling: BotGroupMessage = {
+    ...line('reply:sibling', 4),
+    author: answer.author,
+    answersPerson: true,
+    serves: { id: next.id },
+    turns: [{ ...turn('sibling'), placed: true, mailbox: true, endedAt: 50 }]
+  }
+  expect(shown([first, pending('other'), answer, sibling], [])).toEqual([
+    'first',
+    'next',
+    'one',
+    'two',
+    'sibling'
+  ])
 })
 
 it('keeps the next answer below a report that finished first on the same member session', () => {
